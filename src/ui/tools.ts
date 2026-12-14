@@ -1,3 +1,4 @@
+import { loadRegion } from '../data/region';
 import { termsIn } from '../data/explain';
 // Fix it, emergency kit, vault and independent-email helper. All on this device: nothing is sent anywhere.
 import { BRAND } from '../config';
@@ -424,8 +425,8 @@ export function viewIndependence(ctx: Ctx) {
       ${accs.length ? `<div class="card acts">${accs.map((a) => tick(`${a.id}:email`, `${logoHex({ name: a.name, icon: a.service?.icon, color: a.service?.color ?? hashColor(a.name), size: 22 })} ${esc(a.name)}`,
         ` <a class="small" href="${a.href}">How ›</a>`)).join('')}</div>` : `<p class="muted">Tick your apps on <a href="${ctx.u('pick/')}">the picker</a> to track them here.</p>`}
       ${accs.length ? `<button class="btn" id="mig">Download my moving checklist</button>` : ''}
-      <h2>Common in India</h2>
-      <div class="card acts">${INDIA.map((x) => tick(`in:${x.name}`, esc(x.name), `<p class="small muted">${esc(x.how)}</p>`)).join('')}</div>
+      ${loadRegion() === 'in' ? `<h2>Common in India</h2>
+      <div class="card acts">${INDIA.map((x) => tick(`in:${x.name}`, esc(x.name), `<p class="small muted">${esc(x.how)}</p>`)).join('')}</div>` : ''}
       <h2>Templates</h2>
       <details class="card tmpl"><summary><b>Letter to your bank branch</b></summary><label class="small">Bank name <input id="bank" placeholder="e.g. State Bank of India"></label><pre id="t1">${esc(TEMPLATE_BANK(''))}</pre><button class="btn" data-copyt="t1">Copy</button></details>
       <details class="card tmpl"><summary><b>Email to a service's support</b></summary><pre id="t2">${esc(TEMPLATE_SUPPORT)}</pre><button class="btn" data-copyt="t2">Copy</button></details>
@@ -437,7 +438,7 @@ export function viewIndependence(ctx: Ctx) {
       'SET UP THE NEW ADDRESS', ...SETUP.map((x) => `[${done.has(x.key) ? 'x' : ' '}] ${x.text}`), '',
       'MOVE EACH ACCOUNT (riskiest first)',
       ...accs.map((a) => `[${done.has(`${a.id}:email`) ? 'x' : ' '}] ${a.name}${a.service?.settingsUrl ? `  ${a.service.settingsUrl}` : ''}`), '',
-      'ALSO CHECK', ...INDIA.map((x) => `[${done.has(`in:${x.name}`) ? 'x' : ' '}] ${x.name}: ${x.how}`), '',
+      ...(loadRegion() === 'in' ? ['ALSO CHECK'] : []), ...(loadRegion() === 'in' ? INDIA : []).map((x) => `[${done.has(`in:${x.name}`) ? 'x' : ' '}] ${x.name}: ${x.how}`), '',
       'Keep the old address working until every line is ticked and you have signed in once with the new one.',
     ].join('\n'));
     const bank = document.getElementById('bank') as HTMLInputElement;

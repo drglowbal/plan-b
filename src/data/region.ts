@@ -43,3 +43,13 @@ export function regionPickerHtml(r: Region, esc: (s: string) => string): string 
 export function bindRegionPicker(root: HTMLElement, onChange: () => void) {
   root.querySelectorAll<HTMLSelectElement>('[data-region]').forEach((s) => (s.onchange = () => { saveRegion(s.value as Region); onChange(); }));
 }
+
+/**
+ * Whether to list a service for this region. A service tagged only for other
+ * regions (for example IRCTC, India only) is left out, but search still finds it.
+ * Services without region data, or tagged 'global', are always listed.
+ */
+export function inRegion(s: Pick<Service, 'regions'>, r: Region): boolean {
+  if (r === 'global' || !s.regions) return true;
+  return s.regions[r] !== undefined || s.regions.global !== undefined;
+}

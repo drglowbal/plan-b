@@ -6,10 +6,10 @@
 import { SERVICE_BY_ID } from '../data/services';
 import { RECOVERY, INBOX_RECOVERY, waysBack } from '../data/recovery';
 import { esc, logoHex } from './util';
-import { loadRegion, regionOrder } from '../data/region';
+import { loadRegion, regionOrder, inRegion } from '../data/region';
 
 type Tab = 'steps' | 'case' | 'message' | 'ai';
-interface Pick { id: string; name: string; url: string; ready: string[]; how: string[]; limit?: string; sources: { label: string; url: string }[]; icon?: string; color?: string; score?: number }
+interface Pick { id: string; name: string; url: string; ready: string[]; how: string[]; limit?: string; sources: { label: string; url: string }[]; icon?: string; color?: string; score?: number; local?: boolean }
 
 const REASONS: Record<string, string> = {
   email: "I can't get into the email address on the account any more",
@@ -63,7 +63,7 @@ function picks(): Pick[] {
     .map((id) => {
       const s = SERVICE_BY_ID.get(id)!;
       const r = RECOVERY[id];
-      return { id, name: s.name, url: r.recoverUrl, ready: r.ready ?? [], how: r.how, limit: r.limit, sources: r.sources, icon: s.icon, color: s.color, score: waysBack(r) };
+      return { id, name: s.name, url: r.recoverUrl, ready: r.ready ?? [], how: r.how, limit: r.limit, sources: r.sources, icon: s.icon, color: s.color, score: waysBack(r), local: inRegion(s, reg) };
     });
   return [inbox, ...rest];
 }
@@ -177,7 +177,7 @@ export function viewLockedOut(app: HTMLElement, u: (p: string) => string, setMet
   const form = { name: '', email: '', reason: 'email', since: '', haves: [] as string[] };
   const ready = new Set<number>();
 
-  const tile = (p: Pick) => `<button class="lo-tile ${sel?.id === p.id ? 'on' : ''} ${p.id === 'inbox' ? 'first' : ''}" data-pick="${p.id}" data-name="${esc(p.name.toLowerCase())}">
+  const tile = (p: Pick) => `<button class="lo-tile ${sel?.id === p.id ? 'on' : ''} ${p.id === 'inbox' ? 'first' : ''}" data-pick="${p.id}" data-name="${esc(p.name.toLowerCase())}" data-local="${p.local === false ? '0' : '1'}">
       ${logoOf(p, 34)}<span>${esc(p.id === 'inbox' ? 'My email' : p.name)}</span>${p.id === 'inbox' ? '<em>Start here</em>' : ''}</button>`;
 
   const stepsTab = (p: Pick) => `
@@ -260,7 +260,9 @@ export function viewLockedOut(app: HTMLElement, u: (p: string) => string, setMet
     if (scroll) document.getElementById('lo-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const filter = () => app.querySelectorAll<HTMLElement>('.lo-tile').forEach((t) => { t.hidden = !!query && !t.dataset.name!.includes(query.toLowerCase()); });
+  const filter = () => app.querySelectorAll<HTMLElement>('.lo-tile').forEach((t) => {
+    t.hidden = query ? !t.dataset.name!.includes(query.toLowerCase()) : t.dataset.local === '0' && !t.classList.contains('on');
+  });
   const copy = async (b: HTMLButtonElement, text: string) => {
     try { await navigator.clipboard.writeText(text); b.textContent = 'Copied ✓'; } catch { b.textContent = 'Select and copy'; }
     setTimeout(() => (b.textContent = b.dataset.copytext === 'ai' ? 'Copy prompt' : b.dataset.copytext!.startsWith('b') ? 'Copy message' : 'Copy'), 1800);

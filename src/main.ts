@@ -14,7 +14,7 @@ import { buildReport, reportHtml, chainsFor, chainsHtml, recoveryCardHtml, share
 import { RECOVERY, INBOX_RECOVERY, waysBack } from './data/recovery';
 import { flowHtml, askAiHtml } from './ui/flow';
 import { termsIn } from './data/explain';
-import { loadRegion, regionOrder, regionPickerHtml, bindRegionPicker } from './data/region';
+import { loadRegion, regionOrder, regionPickerHtml, bindRegionPicker, inRegion } from './data/region';
 import { viewLockedOut as viewLockedOutPage } from './ui/lockedout';
 import { checkReminder } from './ui/tools';
 import { viewToolkit, viewFix, viewKit, viewVault, viewIndependence, secureCardHtml, bindActionTicks, recordSnapshot, historyHtml, type Ctx } from './ui/tools';
@@ -180,7 +180,7 @@ function viewHome() {
     const q = query.trim().toLowerCase();
     const list = SERVICES
       .filter((s) => cat === 'all' || s.category === cat)
-      .filter((s) => !q || s.name.toLowerCase().includes(q) || (s.includes ?? []).some((p) => p.name.toLowerCase().includes(q)))
+      .filter((s) => (q ? s.name.toLowerCase().includes(q) || (s.includes ?? []).some((p) => p.name.toLowerCase().includes(q)) : mine(s.id) || inRegion(s, loadRegion())))
       .map((s) => {
         const f = found.get(s.id);
         const prog = mine(s.id) ? progressOf(s.id, s.name) : null;
@@ -802,7 +802,7 @@ function viewPick() {
   const render = () => {
     const q = query.trim().toLowerCase();
     const reg = loadRegion();
-    const list = SERVICES.slice().sort((a, b) => regionOrder(a, reg) - regionOrder(b, reg)).filter((s) => !q || s.name.toLowerCase().includes(q) || (s.includes ?? []).some((p) => p.name.toLowerCase().includes(q)));
+    const list = SERVICES.slice().sort((a, b) => regionOrder(a, reg) - regionOrder(b, reg)).filter((s) => (q ? s.name.toLowerCase().includes(q) || (s.includes ?? []).some((p) => p.name.toLowerCase().includes(q)) : plan.has(s.id) || inRegion(s, reg)));
     app.innerHTML = `
       <h1>Which of these do you use?</h1>
       <p class="lede">Tick every app you sign in to with your email. Nothing leaves this device.</p>

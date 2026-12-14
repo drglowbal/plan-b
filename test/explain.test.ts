@@ -48,3 +48,14 @@ describe('region order', () => {
     expect(regionOrder({ rank: 7, regions: { us: 1 } }, 'in')).toBeGreaterThan(100);
   });
 });
+
+import { inRegion } from '../src/data/region';
+describe('region filter', () => {
+  it('hides services tagged only for other regions', () => {
+    expect(inRegion({ regions: { in: 13 } }, 'eu')).toBe(false);
+    expect(inRegion({ regions: { in: 13 } }, 'in')).toBe(true);
+    expect(inRegion({ regions: { in: 13 } }, 'global')).toBe(true);
+    expect(inRegion({ regions: { global: 1 } }, 'us')).toBe(true);
+    expect(inRegion({}, 'us')).toBe(true);
+  });
+});
