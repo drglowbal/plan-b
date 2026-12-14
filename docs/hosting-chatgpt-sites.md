@@ -42,24 +42,24 @@ Keep the first record on DNS only so ChatGPT Sites can issue its own certificate
 
 ## Then
 
-Wait a few minutes and refresh the domain status in Sites. If it stays pending, compare both records again, character for character. For later updates, merge to `main` and ask the same ChatGPT chat to rebuild and redeploy from `main`.
+Wait a few minutes and refresh the domain status in Sites. If it stays pending, compare both records again, character for character. For later updates, merge to `main` and use Prompt 3 to update the existing site.
 
-## Prompt 3: ChatGPT (redeploy after a merge)
+## Prompt 3: ChatGPT (update the live site after a merge)
 
-Paste into the same ChatGPT chat that deployed the site:
+Paste into ChatGPT:
 
 ```
-@Sites Rebuild and redeploy my "Plan B" site (plan-b.glowbal.in) from the latest main branch of https://github.com/drglowbal/plan-b.
+@Sites Update my existing site "Plan B" (plan-b.glowbal.in) to the latest code. Do not create a new site: publish a new version of this same site, so the domain, settings and history stay as they are.
 
-Same settings as before: Node 20 or newer, npm ci && npm run build, publish dist/ as the site root, serve folders with their index.html, no rewrites. Don't change the app's code, and don't add analytics, trackers, cookies, third-party scripts, a database or sign-in.
+Pull the latest main branch of https://github.com/drglowbal/plan-b, run npm ci && npm run build with Node 20 or newer, and replace the site's files with the new dist/ folder. Same settings as now: dist/ is the root, folders serve their index.html, no rewrites. Don't change the app's code, and don't add analytics, trackers, cookies, third-party scripts, a database or sign-in.
 
-Before going live, check these and show me a preview:
-- /locked-out/ shows a grid of accounts. Picking one opens four tabs: Steps, Your case, Write to support, Ask AI. Typing a name in Write to support fills it into the message.
-- /guide/apple/ shows one step at a time with "Done, next step", a "What's a Recovery Contact?" answer and a small drawing of where to tap.
-- /fix/, /kit/, /vault/, /independence/ and /toolkit/ all load. Ticking apps on /pick/ makes /fix/ show a list.
+Show me a preview of the new version before publishing it, and check:
+- /locked-out/ shows a grid of accounts. Picking one opens four tabs: Steps, Your case, Write to support, Ask AI.
+- /guide/apple/ shows one step at a time with "Done, next step" and a "What's a Recovery Contact?" answer.
+- /fix/, /kit/, /vault/, /independence/ and /toolkit/ load, and new US and EU guides such as /guide/chase/ exist.
 - The browser console has no errors, and the network tab shows no requests to other sites.
 
-Keep the custom domain plan-b.glowbal.in as it is. Don't change DNS.
+Keep the custom domain and DNS exactly as they are.
 ```
 
 Returning visitors get the new version on their next visit: the service worker cache name changes with each release.
