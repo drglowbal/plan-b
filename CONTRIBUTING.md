@@ -34,7 +34,7 @@ Companies rewrite their help pages often. To see which of our sources changed, r
 npm run check:recovery
 ```
 
-It fetches each official page linked in `src/data/recovery.ts`, compares a fingerprint of its text with the one saved in `src/data/recovery-pages.json`, and writes `recovery-report.md` with the sentences about recovery from every page that changed. It never edits the facts. Read the page, update `recovery.ts` by hand if needed, then run `npm run check:recovery -- --update` to save the new fingerprints and include that file in your pull request. There is no automated job for this on purpose: a person always checks.
+It fetches each official page linked in `src/data/recovery.ts`, compares a fingerprint of its text with the one saved in `src/data/recovery-pages.json`, and writes `recovery-report.md` (and `recovery-report.json` for tools) with the sentences about recovery from every page that changed. It never edits the facts. Read the page, update `recovery.ts` by hand if needed, then run `npm run check:recovery -- --update` to save the new fingerprints and include that file in your pull request. There is no automated job for this on purpose: a person always checks.
 
 ## Browser extension
 

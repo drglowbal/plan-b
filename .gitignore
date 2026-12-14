@@ -2,3 +2,4 @@ node_modules
 dist
 *.log
 recovery-report.md
+recovery-report.json

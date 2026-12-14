@@ -502,3 +502,7 @@ details.more[open] summary::after { transform: rotate(-90deg); }
 .regionpick { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .regionpick select { min-height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 0 8px; font-size: 13px; }
 .lo-head h2 { color: var(--text); }
+.remind-banner { margin-bottom: 14px; border-color: var(--accent); }
+.dns { border-top: 1px solid var(--line); padding: 10px 0; }
+.dns pre { font-size: 12.5px; background: var(--card2); border-radius: 8px; padding: 8px 10px; overflow-x: auto; margin: 6px 0; }
+.tmpl summary .small { display: block; font-weight: 400; margin-top: 2px; }

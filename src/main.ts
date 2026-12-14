@@ -13,8 +13,10 @@ import AuditWorker from './engine/worker.ts?worker&inline';
 import { buildReport, reportHtml, chainsFor, chainsHtml, recoveryCardHtml, shareReport, headline, type ReportItem } from './ui/report';
 import { RECOVERY, INBOX_RECOVERY, waysBack } from './data/recovery';
 import { flowHtml, askAiHtml } from './ui/flow';
+import { termsIn } from './data/explain';
 import { loadRegion, regionOrder, regionPickerHtml, bindRegionPicker } from './data/region';
 import { viewLockedOut as viewLockedOutPage } from './ui/lockedout';
+import { checkReminder } from './ui/tools';
 import { viewToolkit, viewFix, viewKit, viewVault, viewIndependence, secureCardHtml, bindActionTicks, recordSnapshot, historyHtml, type Ctx } from './ui/tools';
 
 const app = document.getElementById('app')!;
@@ -710,6 +712,7 @@ function viewFixes() {
             ${expanded ? `<div class="lvl-body">
               <div class="lvl-meta">How to do it, once:</div>
               <ol style="margin:0 0 10px;padding-left:20px">${pt.steps.map((x) => `<li style="margin:4px 0">${esc(x)}</li>`).join('')}</ol>
+              ${[...new Map(pt.steps.flatMap((x) => termsIn(x, 2)).map((t) => [t.id, t])).values()].slice(0, 3).map((t) => `<details class="explain"><summary>${esc(t.q)}</summary><p>${esc(t.a)}</p></details>`).join('')}
               ${pt.link ? `<a class="btn primary" href="${u(pt.link.href)}">${esc(pt.link.label)} ›</a>${auth.done ? `<span class="small muted" style="margin-left:8px">${auth.done}/${auth.total} steps done</span>` : ''}` : ''}
               ${pt.stage ? `<div class="lvl-meta" style="margin-top:6px">Then tick each service as you do it:</div>
                 ${list.map((m) => {
@@ -826,3 +829,4 @@ function viewPick() {
 function viewLockedOut() { viewLockedOutPage(app, u, setMeta); }
 
 route();
+{ const rb = checkReminder(u); if (rb) app.insertAdjacentHTML('afterbegin', rb); }

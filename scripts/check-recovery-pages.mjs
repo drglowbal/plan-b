@@ -9,6 +9,8 @@ import { createHash } from 'node:crypto';
 const SRC = new URL('../src/data/recovery.ts', import.meta.url);
 const STORE = new URL('../src/data/recovery-pages.json', import.meta.url);
 const REPORT = new URL('../recovery-report.md', import.meta.url);
+const REPORT_JSON = new URL('../recovery-report.json', import.meta.url);
+const results = [];
 const update = process.argv.includes('--update');
 
 const urls = [...new Set([...readFileSync(SRC, 'utf8').matchAll(/(?:url|recoverUrl):\s*'(https:\/\/[^']+)'/g)].map((m) => m[1]))];
@@ -34,15 +36,18 @@ for (const url of urls) {
       changed++;
       const hints = body.split(/(?<=[.!?])\s+/).filter((s) => s.length < 300 && KEYWORDS.test(s)).slice(0, 8);
       lines.push(`## ${status}: ${url}`, '', ...hints.map((h) => `- ${h}`), '');
+      results.push({ url, status, hash, hints });
     }
     if (update) store[url] = { hash, checked: new Date().toISOString().slice(0, 10) };
     console.log(`${status.padEnd(7)} ${url}`);
   } catch (e) {
     failed++;
     lines.push(`## COULD NOT LOAD: ${url}`, '', `- ${e.message}. Open it in a browser and check by hand.`, '');
+    results.push({ url, status: 'failed', error: e.message });
     console.log(`failed  ${url} (${e.message})`);
   }
 }
 writeFileSync(REPORT, lines.join('\n'));
+writeFileSync(REPORT_JSON, JSON.stringify({ checked: new Date().toISOString(), pages: urls.length, results }, null, 2) + '\n');
 if (update) writeFileSync(STORE, JSON.stringify(store, null, 2) + '\n');
-console.log(`\n${urls.length} pages, ${changed} new or changed, ${failed} failed. Report: recovery-report.md${update ? '. Fingerprints saved.' : ''}`);
+console.log(`\n${urls.length} pages, ${changed} new or changed, ${failed} failed. Report: recovery-report.md and recovery-report.json${update ? '. Fingerprints saved.' : ''}`);

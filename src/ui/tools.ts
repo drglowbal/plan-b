@@ -103,7 +103,7 @@ export function viewFix(ctx: Ctx) {
         <a class="btn" href="${ctx.u('independence/')}">Independent email</a>
         <a class="btn" href="${ctx.u('toolkit/')}">Your toolkit</a>
         <a class="btn" href="${ctx.u('fixes/')}">Quick fixes</a>
-        <button class="btn ghost" id="remind">Remind me in 90 days</button>
+        <button class="btn ghost" id="remind">${reminderDue() === null ? 'Remind me in 90 days' : `Reminder set for ${new Date(reminderDue()!).toLocaleDateString()}`}</button>
       </div>
       <h2>Everything, by account</h2>
       ${[...groups.entries()].map(([id, list]) => {
@@ -121,7 +121,11 @@ export function viewFix(ctx: Ctx) {
       setFixDone(b.dataset.act!, b.getAttribute('aria-pressed') !== 'true');
       const y = window.scrollY; render(); window.scrollTo(0, y);
     }));
-    document.getElementById('remind')!.onclick = () => download('plan-b-checkup.ics', 'text/calendar', reminderIcs(ctx));
+    document.getElementById('remind')!.onclick = async () => {
+      await setReminder(90);
+      download('plan-b-checkup.ics', 'text/calendar', reminderIcs(ctx));
+      const b = document.getElementById('remind'); if (b) b.textContent = 'Reminder set ✓';
+    };
   };
   render();
 }
@@ -335,6 +339,22 @@ const PROVIDERS = [
   { name: 'Zoho Mail', url: 'https://www.zoho.com/mail/', text: 'Indian company. Free and paid plans, including mailboxes on your own domain.' },
   { name: 'Outlook.com', url: 'https://outlook.live.com/', text: 'Free mailbox from Microsoft. Fine as a second address if your main one is with another company.' },
 ];
+
+// Typical DNS records for an address on your own domain. Values change rarely, but the
+// provider's setup page is the source of truth, and it adds a DKIM record unique to you.
+const DNS = [
+  { name: 'Cloudflare Email Routing (forwarding)', url: 'https://developers.cloudflare.com/email-routing/get-started/',
+    note: 'Forwards you@yourdomain to any inbox. Cloudflare adds the records for you when you turn it on.', records: [] as string[] },
+  { name: 'Proton Mail', url: 'https://proton.me/support/custom-domain',
+    note: 'Paid plans. Proton shows a verification TXT and three DKIM records unique to you.',
+    records: ['MX  @  mail.protonmail.ch  (priority 10)', 'MX  @  mailsec.protonmail.ch  (priority 20)', 'TXT @  "v=spf1 include:_spf.protonmail.ch ~all"'] },
+  { name: 'Zoho Mail (India data centre)', url: 'https://www.zoho.com/mail/help/adminconsole/configure-email-delivery.html',
+    note: 'Zoho shows a verification record, your SPF line and a DKIM key in its admin console. They depend on the data centre you signed up in, so copy the SPF line from there.',
+    records: ['MX  @  mx.zoho.in  (priority 10)', 'MX  @  mx2.zoho.in  (priority 20)', 'MX  @  mx3.zoho.in  (priority 50)'] },
+  { name: 'Fastmail', url: 'https://www.fastmail.help/hc/en-us/articles/360060591153',
+    note: 'Fastmail lists the DKIM CNAME records for your domain on its domains screen.',
+    records: ['MX  @  in1-smtp.messagingengine.com  (priority 10)', 'MX  @  in2-smtp.messagingengine.com  (priority 20)', 'TXT @  "v=spf1 include:spf.messagingengine.com ?all"'] },
+];
 const SETUP = [
   { key: 'ind:create', text: 'Create the new address with a different company from your main inbox, or on your own domain.' },
   { key: 'ind:secure', text: 'Turn on 2-step sign-in for it and save its backup codes in your kit or vault.' },
@@ -393,11 +413,17 @@ export function viewIndependence(ctx: Ctx) {
       <h2>1. Pick where it lives</h2>
       <div class="prov">${PROVIDERS.map((x) => `<a class="card" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.name)} ↗</b><span class="small muted">${esc(x.text)}</span></a>`).join('')}</div>
       <p class="small muted">Plan B isn't paid by any of these. Check each one's current plans and terms yourself.</p>
+      <details class="card tmpl"><summary><b>Using your own domain? DNS records to add</b><span class="small muted">The records most providers ask for, ready to copy.</span></summary>
+        <p class="small">Add these at whoever runs your domain's DNS. Always compare with the provider's own setup page before saving, because it also gives you a DKIM record that's unique to you, and remove old MX records only after the new ones work.</p>
+        ${DNS.map((d, i) => `<div class="dns"><b>${esc(d.name)}</b> <a class="small" href="${esc(d.url)}" target="_blank" rel="noopener">Setup guide ↗</a><p class="small muted">${esc(d.note)}</p>
+          ${d.records.length ? `<pre id="dns${i}">${esc(d.records.join('\n'))}</pre><button class="btn ghost sm" data-copyt="dns${i}">Copy records</button>` : ''}</div>`).join('')}
+      </details>
       <h2>2. Set it up safely</h2>
       <div class="card acts">${SETUP.map((s) => tick(s.key, esc(s.text))).join('')}</div>
       <h2>3. Move your accounts${accs.length ? ` <span class="muted small">${moved} of ${accs.length} moved</span>` : ''}</h2>
       ${accs.length ? `<div class="card acts">${accs.map((a) => tick(`${a.id}:email`, `${logoHex({ name: a.name, icon: a.service?.icon, color: a.service?.color ?? hashColor(a.name), size: 22 })} ${esc(a.name)}`,
         ` <a class="small" href="${a.href}">How ›</a>`)).join('')}</div>` : `<p class="muted">Tick your apps on <a href="${ctx.u('pick/')}">the picker</a> to track them here.</p>`}
+      ${accs.length ? `<button class="btn" id="mig">Download my moving checklist</button>` : ''}
       <h2>Common in India</h2>
       <div class="card acts">${INDIA.map((x) => tick(`in:${x.name}`, esc(x.name), `<p class="small muted">${esc(x.how)}</p>`)).join('')}</div>
       <h2>Templates</h2>
@@ -405,6 +431,15 @@ export function viewIndependence(ctx: Ctx) {
       <details class="card tmpl"><summary><b>Email to a service's support</b></summary><pre id="t2">${esc(TEMPLATE_SUPPORT)}</pre><button class="btn" data-copyt="t2">Copy</button></details>
       <p class="small muted">Fill in the brackets yourself. Plan B never sees what you write.</p>`;
     bindActionTicks(ctx.app, render);
+    const mig = document.getElementById('mig');
+    if (mig) mig.onclick = () => download('plan-b-moving-checklist.txt', 'text/plain', [
+      'Plan B: moving checklist', `Made ${new Date().toISOString().slice(0, 10)}. Tick each line as you go.`, '',
+      'SET UP THE NEW ADDRESS', ...SETUP.map((x) => `[${done.has(x.key) ? 'x' : ' '}] ${x.text}`), '',
+      'MOVE EACH ACCOUNT (riskiest first)',
+      ...accs.map((a) => `[${done.has(`${a.id}:email`) ? 'x' : ' '}] ${a.name}${a.service?.settingsUrl ? `  ${a.service.settingsUrl}` : ''}`), '',
+      'ALSO CHECK', ...INDIA.map((x) => `[${done.has(`in:${x.name}`) ? 'x' : ' '}] ${x.name}: ${x.how}`), '',
+      'Keep the old address working until every line is ticked and you have signed in once with the new one.',
+    ].join('\n'));
     const bank = document.getElementById('bank') as HTMLInputElement;
     bank.oninput = () => { document.getElementById('t1')!.textContent = TEMPLATE_BANK(bank.value.trim()); };
     ctx.app.querySelectorAll<HTMLButtonElement>('[data-copyt]').forEach((b) => (b.onclick = async () => {
@@ -478,4 +513,25 @@ export function viewToolkit(ctx: Ctx) {
       ${k.inApp ? `<a class="btn" href="${ctx.u(k.inApp.path)}">${esc(k.inApp.label)} ›</a>` : ''}
     </section>`).join('')}
     <p class="small muted">Know a better tool? <a href="${REPO}/issues/new" target="_blank" rel="noopener">Suggest it on GitHub ↗</a></p>`;
+}
+
+// ---------- Check-up reminders ----------
+// A browser can't wake a closed page without a push server, and Plan B has none.
+// So: a calendar file for the real reminder, plus a note (and a system notification,
+// if allowed) the next time Plan B is opened after the date.
+const REMIND_KEY = 'remind.at.v1';
+export function reminderDue(): number | null {
+  try { const v = Number(localStorage.getItem(REMIND_KEY)); return v > 0 ? v : null; } catch { return null; }
+}
+export async function setReminder(days: number) {
+  try { localStorage.setItem(REMIND_KEY, String(Date.now() + days * 864e5)); } catch { /* ignore */ }
+  try { if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission(); } catch { /* ignore */ }
+}
+/** Call once when the app opens. Returns banner HTML when a check-up is due. */
+export function checkReminder(u: (p: string) => string): string {
+  const at = reminderDue();
+  if (!at || Date.now() < at) return '';
+  try { localStorage.removeItem(REMIND_KEY); } catch { /* ignore */ }
+  try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Plan B check-up', { body: 'Time for your 90-day check: recovery details, backup codes and new accounts.', icon: u('icon-192.png') }); } catch { /* ignore */ }
+  return `<div class="card remind-banner"><b>Time for your check-up.</b> Make sure your recovery phone and email still work, your backup codes are where you left them, and any new accounts are on your list. <a href="${u('fix/')}">Open Fix it ›</a></div>`;
 }
