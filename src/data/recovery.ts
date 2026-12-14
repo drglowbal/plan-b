@@ -19,9 +19,13 @@ export interface Recovery {
   recoverUrl: string;
   /** What to have ready before you start recovery. */
   ready?: string[];
+  /** Two-step sign-in methods the service offers: 'sms', 'app', 'key', 'push', 'email', 'voice'. */
+  twoFactor?: string[];
   sources: { label: string; url: string }[];
   checked: string; // YYYY-MM
 }
+
+import { RECOVERY_INTL } from './recovery-intl';
 
 export const RECOVERY: Record<string, Recovery> = {
   apple: {
@@ -224,6 +228,7 @@ export const RECOVERY: Record<string, Recovery> = {
     sources: [{ label: 'Reddit: forgot my password', url: 'https://support.reddithelp.com/hc/en-us/articles/205240005-How-do-I-log-in-to-Reddit-if-I-forgot-my-password' }],
     checked: '2026-12',
   },
+  ...RECOVERY_INTL,
 };
 
 /** The email account itself. Shown first in "Locked out right now". */
