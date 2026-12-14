@@ -5,7 +5,10 @@
 
 export type Category =
   | 'money' | 'identity' | 'work' | 'social' | 'shopping'
-  | 'entertainment' | 'travel' | 'government' | 'cloud' | 'developer' | 'food';
+  | 'entertainment' | 'travel' | 'government' | 'cloud' | 'developer' | 'food' | 'telecom';
+
+/** Where a service is common: India, the US, Europe and the UK, or worldwide. */
+export type Region = 'in' | 'us' | 'eu' | 'global';
 
 /** A product that shares the parent service's login, such as Prime Video under Amazon. */
 export interface Product {
@@ -32,6 +35,8 @@ export interface Service {
   includes?: Product[];
   /** A short note about what the login does and does not cover. */
   loginNote?: string;
+  /** Popularity rank within each region where the service is common (1 = most common). */
+  regions?: Partial<Record<Region, number>>;
 }
 
 export const TIER_LABEL: Record<number, string> = {
@@ -44,13 +49,15 @@ export const TIER_LABEL: Record<number, string> = {
 export const CATEGORY_LABEL: Record<Category, string> = {
   money: 'Money', identity: 'Identity', work: 'Work', social: 'Social', shopping: 'Shopping',
   entertainment: 'Entertainment', travel: 'Travel', government: 'Government', cloud: 'Cloud',
-  developer: 'Developer', food: 'Food',
+  developer: 'Developer', food: 'Food', telecom: 'Phone carriers',
 };
 
 const s = (
   id: string, name: string, category: Category, tier: Service['tier'], rank: number,
   domains: string[], color: string, settingsUrl?: string, googleSso = false,
 ): Service => ({ id, name, category, tier, rank, domains, color, settingsUrl, googleSso });
+
+import { SERVICES_INTL, REGION_RANK } from './services-intl';
 
 export const SERVICES: Service[] = [
   s('amazon', 'Amazon', 'shopping', 1, 1, ['amazon.com', 'amazon.in', 'amazon.co.uk', 'amazon.ae', 'amazon.de', 'amazon.ca'], '#ff9900', 'https://www.amazon.com/gp/css/homepage.html'),
@@ -127,6 +134,7 @@ export const SERVICES: Service[] = [
   s('razorpay', 'Razorpay', 'money', 1, 73, ['razorpay.com'], '#0c2451', undefined, true),
   s('cred', 'CRED', 'money', 1, 74, ['cred.club'], '#1b1b1b'),
   s('linktree', 'Linktree', 'social', 3, 75, ['linktr.ee'], '#43e660', undefined, true),
+  ...SERVICES_INTL,
 ];
 
 // Logos available in src/data/icons.ts (Simple Icons). Services not listed here show a monogram,
@@ -180,6 +188,7 @@ for (const svc of SERVICES) {
   svc.icon = ICON_SLUG[svc.id];
   const fam = FAMILY[svc.id];
   if (fam) { svc.includes = fam.includes; svc.loginNote = fam.loginNote; }
+  svc.regions = REGION_RANK[svc.id];
 }
 
 export const SERVICE_BY_ID = new Map(SERVICES.map((x) => [x.id, x]));
