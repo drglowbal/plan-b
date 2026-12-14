@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "tsc && vite build && node scripts/prerender.mjs",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:recovery": "node scripts/check-recovery-pages.mjs"
   },
   "keywords": [],
   "author": "",

@@ -11,8 +11,15 @@ Live at [plan-b.glowbal.in](https://plan-b.glowbal.in). Made by Glowbal.
 - **Lockout report.** Tick the apps you use, or scan a copy of your mail. Plan B counts the accounts that depend on your inbox and groups them by what happens if you lose it: gone with the inbox, dead end without a backup, way back if set up, or ID check possible.
 - **Recovery facts.** Each service's ways back (phone or device, recovery codes, ID or support review) and its stated limits, taken from its own help pages and linked. Anything we haven't confirmed shows as "not checked yet".
 - **Hidden chains.** Accounts that hold the keys to others, such as authenticator codes synced to your mail account, or the domain registrar behind your email.
-- **Locked out right now.** The official recovery page for each service, what to have ready, and what it says it can't do.
-- **Guides and quick fixes.** Step-by-step moves for each service (check, back up, detach, harden, exit), with Personal and Business tracks.
+- **Locked out right now.** Pick the account and get four tabs: the official steps, what strengthens your case (and mistakes to avoid), copy-ready messages to support (help, hacked, appeal, follow-up), and a prompt to paste into your own AI assistant. Nothing you type is saved or sent.
+- **Guided steps.** Each guide goes one step at a time, with plain-language "What's this?" help (Recovery Contact, passkey, recovery codes and more) and a simple drawing of where to tap. No copied screenshots.
+- **Fix it.** Your report as a to-do list, riskiest first, with ticks and a "risk reduced" score kept on your device.
+- **Emergency kit.** One printable page (or PDF) with recovery pages, your accounts and space for codes.
+- **Vault.** Backup codes encrypted in the browser (AES-256, PBKDF2 600k), never uploaded. Lose the passphrase and it can't be opened.
+- **Independent email.** Set up an address you control, then tick off moving each account, with letters to copy.
+- **Your toolkit.** Password manager, passkeys and security keys, an authenticator that doesn't sync to your mail, backups. Plain links, no affiliates.
+- **Your region first.** Popular services for your region come first, worked out from the browser's time zone. You can change it.
+- **Browser extension** (`extension/`). Marks "Continue with" buttons so you notice new dependencies.
 
 ## Private by design
 

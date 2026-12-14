@@ -5,6 +5,7 @@ import { SERVICES, SERVICE_BY_ID, TIER_LABEL, CATEGORY_LABEL } from '../data/ser
 import { GUIDES, GUIDE_BY_ID, STAGE_META, type Guide, type Stage } from '../data/guides';
 import { PATTERNS } from '../data/patterns';
 import { RECOVERY, INBOX_RECOVERY, waysBack } from '../data/recovery';
+import { termsIn, TERMS } from '../data/explain';
 
 export interface StaticPage {
   path: string;            // '' for home, 'guide/amazon/' etc.
@@ -51,7 +52,7 @@ const howTo = (name: string, url: string, desc: string, stages: Stage[]) => ({
   publisher: ORG,
 });
 
-const nav = `<nav aria-label="Site"><a href="{ROOT}">Services</a> · <a href="{ROOT}guides/">All guides</a> · <a href="{ROOT}fixes/">Quick fixes</a> · <a href="{ROOT}authenticator/">Authenticator backup</a> · <a href="{ROOT}scan/">Scan your email</a> · <a href="{ROOT}locked-out/">Locked out?</a> · <a href="{ROOT}about/">About</a></nav>`;
+const nav = `<nav aria-label="Site"><a href="{ROOT}">Services</a> · <a href="{ROOT}guides/">All guides</a> · <a href="{ROOT}fixes/">Quick fixes</a> · <a href="{ROOT}authenticator/">Authenticator backup</a> · <a href="{ROOT}scan/">Scan your email</a> · <a href="{ROOT}locked-out/">Locked out?</a> · <a href="{ROOT}fix/">Fix it</a> · <a href="{ROOT}kit/">Emergency kit</a> · <a href="{ROOT}toolkit/">Toolkit</a> · <a href="{ROOT}independence/">Independent email</a> · <a href="{ROOT}about/">About</a></nav>`;
 
 export function buildPages(): StaticPage[] {
   const pages: StaticPage[] = [];
@@ -102,6 +103,7 @@ export function buildPages(): StaticPage[] {
         ${r.how.length ? `<p>${esc(r.how.join(' '))}</p>` : ''}${r.limit ? `<p><strong>Limit:</strong> ${esc(r.limit)}</p>` : ''}
         <p>Sources: ${r.sources.map((x) => `<a href="${esc(x.url)}" rel="noopener">${esc(x.label)}</a>`).join(', ')}. <a href="{ROOT}locked-out/">Locked out now?</a></p>`; })() : ''}
         <h2>Personal account</h2>${stagesHtml(personal)}
+        ${(() => { const ts = [...new Map(personal.flatMap((st) => st.steps.flatMap((x) => termsIn(x))).map((t) => [t.id, t])).values()]; return ts.length ? `<h2>Good to know</h2>${ts.map((t) => `<h3>${esc(t.q)}</h3><p>${esc(t.a)}</p>`).join('')}` : ''; })()}
         ${business ? `<h2>Business account</h2>${stagesHtml(business)}` : ''}
         <h2>Related guides</h2><ul>${related.map((x) => `<li><a href="{ROOT}guide/${x.id}/">${esc(x.name)}</a></li>`).join('')}</ul>${nav}`,
       jsonld: [howTo(`How to move ${s.name} off your email`, SITE + path, desc, personal), crumbs([['Plan B', ''], ['All guides', 'guides/'], [s.name, path]])],
@@ -125,8 +127,8 @@ export function buildPages(): StaticPage[] {
     pages.push({
       path: 'locked-out/', priority: 0.9, lastmod: today,
       title: 'Locked out of your account? Real recovery paths | Plan B',
-      description: 'Locked out of your email, Apple, Microsoft, Amazon, Facebook, Instagram or another account? The official recovery page for each, what to have ready, and what the service says it cannot do.',
-      body: `<h1>Locked out right now?</h1><p>Start with your email account, because most other accounts send their reset link there. Each section links to the service's own recovery page.</p>
+      description: 'Locked out of your email, Apple, Microsoft, Amazon, Facebook, Instagram or another account? The official recovery page, what to have ready, a message to support you can copy, and a prompt for your AI assistant.',
+      body: `<h1>Locked out right now?</h1><p>Start with your email account, because most other accounts send their reset link there. Each section links to the service's own recovery page. In the app, every account also has a ready-to-copy message to support, an appeal for suspended accounts, a follow-up, a checklist of what proves the account is yours, and a prompt you can paste into your own AI assistant.</p>
         ${card(INBOX_RECOVERY.name, INBOX_RECOVERY.recoverUrl, INBOX_RECOVERY.ready, INBOX_RECOVERY.tips, INBOX_RECOVERY.limit, INBOX_RECOVERY.sources)}
         ${Object.entries(RECOVERY).map(([id, r]) => card(`${SERVICE_BY_ID.get(id)?.name ?? id} (${waysBack(r)} of 3 ways back)`, r.recoverUrl, r.ready, r.how, r.limit, r.sources)).join('')}${nav}`,
       jsonld: [crumbs([['Plan B', ''], ['Locked out', 'locked-out/']])],
@@ -150,6 +152,24 @@ export function buildPages(): StaticPage[] {
       <h2>How to download your mail from Gmail</h2><ol><li>Open takeout.google.com and choose Deselect all.</li><li>Tick Mail, then Next step.</li><li>Pick Export once, .zip, and the largest file size.</li><li>Wait for the email, download the zip, and add it as it is. No need to unzip.</li></ol><h2>Optional: saved passwords and linked apps</h2><p>Add a saved-passwords export (.csv) to find sites you rarely get mail from; only the website and username columns are read. Paste the list of apps that sign in with your mail account to see which break first.</p>${nav}`,
     jsonld: [crumbs([['Plan B', ''], ['Scan your email', 'scan/']])],
   });
+
+  const simple = (path: string, title: string, description: string, body: string, label: string) =>
+    pages.push({ path, priority: 0.7, lastmod: today, title, description, body: body + nav, jsonld: [crumbs([['Plan B', ''], [label, path]])] });
+  simple('fix/', 'Fix it: your lockout fixes, riskiest first | Plan B',
+    'A ranked to-do list for the accounts that depend on your email: recovery details, backup codes, passkeys and replacing "Continue with" sign-ins. Ticks stay on your device.',
+    `<h1>Fix it</h1><p>Plan B turns your report into a short to-do list, riskiest first. Start with your email account itself, then the accounts you sign in to with it, then the ones with no way back. Each fix links to the official settings page or a step-by-step guide, and your ticks are saved only on this device.</p><h2>What's on the list</h2><ul><li>Add a recovery phone and a backup email to your email account.</li><li>Save backup codes away from your inbox.</li><li>Replace "Continue with" sign-ins with a password and a passkey.</li><li>Move each login to an address you control.</li></ul>`, 'Fix it');
+  simple('kit/', 'Emergency kit: a printable page for the day you are locked out | Plan B',
+    'Print or save a one-page emergency kit: recovery pages, your accounts riskiest first, and space for backup codes. Made in your browser, nothing uploaded.',
+    `<h1>Emergency kit</h1><p>A single printable page with everything you'd need if your email locked you out: the official recovery pages, which of your accounts to rescue first, who can help, and blank lines for backup codes. It's made in your browser from your own report. Print it, or save it as a PDF and keep it offline.</p>`, 'Emergency kit');
+  simple('vault/', 'Recovery code vault: encrypted, on your device only | Plan B',
+    'Keep backup codes and recovery keys in an encrypted vault that never leaves your device. Your passphrase is never stored; lose it and the vault cannot be opened.',
+    `<h1>Recovery code vault</h1><p>Store backup codes and recovery keys encrypted with a passphrase only you know (AES-256 with a key derived by PBKDF2, 600,000 rounds). Nothing is uploaded and the passphrase is never stored, so nobody, including us, can open it without you. Export an encrypted copy and print a paper backup too.</p>`, 'Vault');
+  simple('independence/', 'Get an email address you control | Plan B',
+    'Move your logins to an address that does not depend on one inbox: your own domain or an independent provider, with a checklist for banks, UPI apps, tax and government accounts, and letters you can copy.',
+    `<h1>Get an email address you control</h1><p>The safest login email is one you can move: an address on your own domain, forwarded to any inbox. An independent provider is the next best thing. Plan B walks you through setting it up, then gives you a checklist of accounts to move, including banks, UPI apps, Income Tax e-filing, DigiLocker, IRCTC and demat accounts, with letters you can copy for your bank and for support.</p>`, 'Independent email');
+  simple('toolkit/', 'Your toolkit: the tools that keep you from being locked out | Plan B',
+    'Independent recovery email, a password manager, passkeys and security keys, an authenticator that does not sync to your mail account, an offline vault and local backups. Plain links, no affiliate links.',
+    `<h1>Your toolkit</h1><p>A few tools do most of the work. Plain links, no affiliate links.</p><ol><li>An independent recovery email.</li><li>A password manager.</li><li>Passkeys and two security keys.</li><li>An authenticator app that doesn't sync to your mail account.</li><li>An offline vault for recovery codes.</li><li>Local backups of your mail, photos and files.</li></ol><h2>Words worth knowing</h2>${TERMS.slice(0, 10).map((t) => `<h3>${esc(t.q)}</h3><p>${esc(t.a)}</p>`).join('')}`, 'Toolkit');
 
   pages.push({
     path: 'about/', priority: 0.6, lastmod: today,

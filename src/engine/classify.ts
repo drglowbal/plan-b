@@ -12,20 +12,25 @@ export type Signal =
   | 'sso'      // third-party app given access through the mail provider's own sign-in
   | 'login'    // saved password whose username is this mail address
   | 'saved'    // saved password under another username
+  | 'recovery' // recovery email or phone added or changed
+  | 'twofa'    // two-step sign-in or passkey turned on, off or changed
   | 'mail';    // any other message from this sender
 
 export const SIGNAL_LABEL: Record<Signal, string> = {
   signin: 'Sign-in alert', reset: 'Password reset', verify: 'Email verification', welcome: 'Welcome',
   otp: 'One-time code', receipt: 'Receipt', billing: 'Billing', sso: 'Signed in with your mail account',
   login: 'Saved login uses this email', saved: 'Saved password', mail: 'Other mail',
+  recovery: 'Recovery details changed', twofa: '2-step or passkey change',
 };
 
 export const SIGNAL_WEIGHT: Record<Signal, number> = {
-  signin: 5, reset: 5, sso: 5, login: 5, saved: 3, verify: 4, welcome: 4, otp: 4, receipt: 3, billing: 3, mail: 0.2,
+  signin: 5, reset: 5, sso: 5, login: 5, recovery: 5, twofa: 5, saved: 3, verify: 4, welcome: 4, otp: 4, receipt: 3, billing: 3, mail: 0.2,
 };
 
 // Order matters: the first match wins.
 const RULES: [Signal, RegExp][] = [
+  ['recovery', /\b(recovery|backup|secondary|alternate) (email|e-mail|phone|number|address)\b.{0,40}\b(added|changed|updated|removed|verified)\b|\b(email|e-mail) address (was |has been )?(changed|updated)\b|\b(phone|mobile) number (was |has been )?(added|changed|updated|removed)\b|\bchange (to|of) your (email|e-mail|phone)\b/i],
+  ['twofa', /\b(two[- ]?(step|factor)|2[- ]?(step|fa|sv)|multi[- ]?factor|mfa|authenticator app|security key|passkey)\b.{0,40}\b(on|enabled|turned on|turned off|disabled|added|removed|set up|activated|created|registered)\b|\b(turned on|enabled|disabled|added|created) .{0,20}\b(two[- ]?(step|factor)|2[- ]?(step|fa)|passkey|security key)\b|\bbackup codes\b.{0,30}\b(generated|created|used|viewed)\b/i],
   ['reset', /\b(reset|recover|forgot|change[d]?)\b.{0,30}\bpassword\b|\bpassword\b.{0,30}\b(reset|changed|updated|recovery|assistance)\b/i],
   ['signin', /\bnew (sign[- ]?in|login|log[- ]in|device)\b|\bsecurity alert\b|\bsign[- ]?in (attempt|from|on)\b|\blog[- ]?in (alert|attempt|from|detected)\b|\bunusual (sign|log|activity)|\bverify (your|this) (device|browser|login)\b|\bnew (ssh|gpg|api|security) key\b|\bkey was added\b|\bfrom a new (device|browser|location)\b/i],
   ['otp', /\b(one[- ]time|verification|security|login|sign[- ]?in|access) (code|pin|password)\b|\bOTP\b|\b\d{4,8} is your\b|\byour (\w+ )?(code|pin)\b/i],
@@ -37,6 +42,10 @@ const RULES: [Signal, RegExp][] = [
 
 /** "Acme was granted access to your Google Account" style alerts name the third-party app in the subject. */
 const SSO_SUBJECT = /^(.{2,60}?) (was granted access to|has access to|connected to|signed in (to|with)) your .{0,20}account/i;
+/** Other sign-in providers' alerts, such as "You used your Apple ID to sign in to Acme" or "You signed in to Acme with Facebook". */
+const SSO_OTHER = /\b(?:used your (?:apple id|apple account|microsoft account|facebook account) to sign in to|signed in to|sign in to) (.{2,50}?) (?:with|using) (?:your )?(?:apple|microsoft|facebook|google|github)\b|\b(?:sign in with apple|continue with (?:apple|facebook|microsoft)) (?:is now set up|was used) (?:for|on) (.{2,50}?)(?:$|[.!])/i;
+/** Exported for the extension and tests: the provider names "Continue with" buttons use. */
+export const SSO_PROVIDERS = ['Google', 'Apple', 'Microsoft', 'Facebook', 'GitHub', 'X'];
 
 export const PROVIDER_DOMAINS = new Set(['google.com', 'accounts.google.com', 'youtube.com', 'googlemail.com', 'gmail.com']);
 export const FREEMAIL = new Set([
@@ -117,6 +126,10 @@ export function classify(h: RawHeaders, opts: ClassifyOptions): ParsedMessage | 
     return { skipped: true, reason: 'personal' };
   }
   const { service, product } = matchServiceProduct(host);
+  const other = subject.match(SSO_OTHER);
+  if (other && (service?.id === 'apple' || service?.id === 'microsoft' || service?.id === 'facebook')) {
+    return { domain: 'sso', fromName: name, signal: 'sso', subject, date, ssoApp: (other[1] ?? other[2]).trim() };
+  }
   if (!service && FREEMAIL.has(domain)) return { skipped: true, reason: 'personal' };
 
   let signal: Signal = 'mail';

@@ -46,3 +46,16 @@ export const setInPlan = (serviceId: string, on: boolean) => {
   if (on) s.add(serviceId); else s.delete(serviceId);
   writeJson(PLAN_KEY, [...s]);
 };
+
+// ---- Fix-it ticks and report history (this device only) ----
+const FIX_KEY = 'fix.done.v1';
+const HISTORY_KEY = 'report.history.v1';
+export const loadFixDone = (): Set<string> => new Set(readJson<string[]>(FIX_KEY, []));
+export const setFixDone = (key: string, on: boolean) => {
+  const s = loadFixDone();
+  if (on) s.add(key); else s.delete(key);
+  writeJson(FIX_KEY, [...s]);
+};
+export const loadHistory = <T>(): T[] => readJson<T[]>(HISTORY_KEY, []);
+export const saveHistory = (h: unknown[]) => writeJson(HISTORY_KEY, h);
+export const clearHistory = () => { try { localStorage.removeItem(HISTORY_KEY); } catch { /* ignore */ } };

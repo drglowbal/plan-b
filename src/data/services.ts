@@ -14,6 +14,9 @@ export interface Product {
   domains?: string[];
 }
 
+/** Where a service is popular. 'global' is the fallback order. */
+export type Region = 'in' | 'us' | 'eu' | 'global';
+
 export interface Service {
   id: string;
   name: string;
@@ -32,6 +35,8 @@ export interface Service {
   includes?: Product[];
   /** A short note about what the login does and does not cover. */
   loginNote?: string;
+  /** Popularity rank within each region (1 = most common). */
+  regions?: Partial<Record<Region, number>>;
 }
 
 export const TIER_LABEL: Record<number, string> = {

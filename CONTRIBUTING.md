@@ -25,3 +25,17 @@ Run `npm test` before you send a pull request. The tests check that every fact h
 ## Other changes
 
 Open an issue first for anything larger than a fix, so we can agree on the approach.
+
+## Check whether help pages have changed
+
+Companies rewrite their help pages often. To see which of our sources changed, run this on your own computer:
+
+```
+npm run check:recovery
+```
+
+It fetches each official page linked in `src/data/recovery.ts`, compares a fingerprint of its text with the one saved in `src/data/recovery-pages.json`, and writes `recovery-report.md` with the sentences about recovery from every page that changed. It never edits the facts. Read the page, update `recovery.ts` by hand if needed, then run `npm run check:recovery -- --update` to save the new fingerprints and include that file in your pull request. There is no automated job for this on purpose: a person always checks.
+
+## Browser extension
+
+`extension/` holds a small helper for Chrome, Edge and Firefox that marks "Continue with" sign-in buttons on any site, so you notice when a new account would depend on another account. It has no network access and stores nothing. Load it unpacked from your browser's extensions page to try it.
