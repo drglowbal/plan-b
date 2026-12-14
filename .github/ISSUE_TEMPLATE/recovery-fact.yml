@@ -1,0 +1,46 @@
+name: Recovery fact
+description: Tell us how a service lets you back in when you lose your email.
+title: "Recovery fact: "
+labels: ["recovery-fact"]
+body:
+  - type: markdown
+    attributes:
+      value: Please use the service's own help pages only, and don't include any personal data.
+  - type: input
+    id: service
+    attributes:
+      label: Service
+      placeholder: e.g. Flipkart
+    validations:
+      required: true
+  - type: dropdown
+    id: phone
+    attributes:
+      label: Can a phone number or trusted device get you in without the email?
+      options: ["Yes", "No", "The page doesn't say"]
+    validations:
+      required: true
+  - type: dropdown
+    id: codes
+    attributes:
+      label: Are there recovery codes or a recovery key?
+      options: ["Yes", "No", "The page doesn't say"]
+    validations:
+      required: true
+  - type: dropdown
+    id: human
+    attributes:
+      label: Can an ID check or support review restore access?
+      options: ["Yes", "No", "The page doesn't say"]
+    validations:
+      required: true
+  - type: textarea
+    id: limit
+    attributes:
+      label: Anything the service says it cannot do
+  - type: textarea
+    id: sources
+    attributes:
+      label: Links to the official help pages
+    validations:
+      required: true

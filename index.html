@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' blob:; manifest-src 'self'" />
+  <title>Plan B: move your accounts off one email, step by step</title>
+  <meta name="description" content="Most apps reset your password by email. Plan B shows which accounts depend on your Gmail and how to move each one, with free step-by-step guides and a private email scan." />
+  <link rel="canonical" href="https://plan-b.glowbal.in/" />
+  <meta name="claude:search" content="A private, in-browser audit that reads a mail export (mbox) and lists the online accounts tied to that inbox, ranked by risk, with step-by-step guides to move each one. App-like layout with a bottom tab bar on phones and a honeycomb grid of common services in the style of a smartwatch home screen. Clean light design with hexagon tiles." />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+</head>
+<body>
+  <header class="top">
+    <a href="#/" class="brand"><img src="./icon.svg" alt="" width="28" height="28"><span id="brand-name">Plan B</span></a>
+    <nav class="tabs-top" aria-label="Main">
+      <a href="./" data-nav="home" data-href="">Services</a>
+      <a href="./scan/" data-nav="scan" data-href="scan/">Scan email</a>
+      <a href="./fixes/" data-nav="fixes" data-href="fixes/">Quick fixes</a>
+      <a href="./plan/" data-nav="plan" data-href="plan/">My report</a>
+      <a href="./locked-out/" data-nav="locked" data-href="locked-out/">Locked out?</a>
+      <a href="./about/" data-nav="about" data-href="about/">About</a>
+    </nav>
+  </header>
+  <main id="app"></main>
+  <footer class="foot"><span id="disclaimer"></span> <a href="./about/" data-nav="about-foot" data-href="about/">About Plan B</a></footer>
+  <nav class="tabbar" aria-label="Main">
+    <a href="./" data-nav="home" data-href=""><svg viewBox="0 0 24 24"><path d="M12 3l7.5 4.3v8.6L12 20.2l-7.5-4.3V7.3z"/></svg><span>Services</span></a>
+    <a href="./scan/" data-nav="scan" data-href="scan/"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/></svg><span>Scan</span></a>
+    <a href="./fixes/" data-nav="fixes" data-href="fixes/"><svg viewBox="0 0 24 24"><path d="M13 3L5 13h6l-1 8 8-10h-6z"/></svg><span>Quick fixes</span></a>
+    <a href="./plan/" data-nav="plan" data-href="plan/"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><span>My report</span></a>
+    <a href="./locked-out/" data-nav="locked" data-href="locked-out/"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Locked out</span></a>
+  </nav>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
