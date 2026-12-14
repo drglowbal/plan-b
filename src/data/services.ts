@@ -7,6 +7,9 @@ export type Category =
   | 'money' | 'identity' | 'work' | 'social' | 'shopping'
   | 'entertainment' | 'travel' | 'government' | 'cloud' | 'developer' | 'food';
 
+/** Where a service is common: India, the US, Europe and the UK, or worldwide. */
+export type Region = 'in' | 'us' | 'eu' | 'global';
+
 /** A product that shares the parent service's login, such as Prime Video under Amazon. */
 export interface Product {
   name: string;
@@ -32,6 +35,8 @@ export interface Service {
   includes?: Product[];
   /** A short note about what the login does and does not cover. */
   loginNote?: string;
+  /** Popularity rank within each region where the service is common (1 = most common). */
+  regions?: Partial<Record<Region, number>>;
 }
 
 export const TIER_LABEL: Record<number, string> = {

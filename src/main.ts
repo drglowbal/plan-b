@@ -12,6 +12,12 @@ import { esc, hashColor, fmtDate, fmtBytes, logoHex } from './ui/util';
 import AuditWorker from './engine/worker.ts?worker&inline';
 import { buildReport, reportHtml, chainsFor, chainsHtml, recoveryCardHtml, shareReport, headline, type ReportItem } from './ui/report';
 import { RECOVERY, INBOX_RECOVERY, waysBack } from './data/recovery';
+import { flowHtml, askAiHtml } from './ui/flow';
+import { termsIn } from './data/explain';
+import { loadRegion, regionOrder, regionPickerHtml, bindRegionPicker, inRegion } from './data/region';
+import { viewLockedOut as viewLockedOutPage } from './ui/lockedout';
+import { checkReminder } from './ui/tools';
+import { viewToolkit, viewFix, viewKit, viewVault, viewIndependence, secureCardHtml, bindActionTicks, recordSnapshot, historyHtml, type Ctx } from './ui/tools';
 
 const app = document.getElementById('app')!;
 document.getElementById('brand-name')!.textContent = BRAND.product;
@@ -72,6 +78,31 @@ function progressOf(id: string, name: string, m: Mode = mode) {
   return { done, total, next, complete: total > 0 && done === total };
 }
 
+// ---------- Shared context for the tool pages ----------
+function myAccounts(): (ReportItem & { href: string })[] {
+  const r = loadResult();
+  const out: (ReportItem & { href: string })[] = [];
+  const seen = new Set<string>();
+  for (const f of r?.findings ?? []) {
+    const id = f.service?.id ?? `_g:${f.name}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, name: f.name, service: f.service, viaSso: !!f.viaSso, tier: f.tier, href: f.service ? u(`guide/${f.service.id}/`) : u(`account/?name=${encodeURIComponent(f.name)}`) });
+  }
+  for (const id of loadPlan()) {
+    const s = SERVICE_BY_ID.get(id);
+    if (s && !seen.has(id)) out.push({ id, name: s.name, service: s, viaSso: false, tier: s.tier, href: u(`guide/${s.id}/`) });
+  }
+  return out;
+}
+const ctx: Ctx = {
+  app: document.getElementById('app')!,
+  u: (p) => u(p),
+  setMeta: (t, d) => setMeta(t, d),
+  accounts: myAccounts,
+  guideComplete: (id, name) => progressOf(id, name).complete,
+};
+
 // ---------- Router (real paths, so every guide has its own crawlable URL) ----------
 // Prerendered pages set <html data-root="../../">; the app works out the site's base path from it.
 const BASE = new URL(document.documentElement.dataset.root || './', location.href).pathname;
@@ -95,7 +126,7 @@ function route() {
   const rel = decodeURIComponent(location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : '').replace(/index\.html$/, '');
   const [page = '', arg = ''] = rel.split('/');
   const tab = page === '' || page === 'guide' || page === 'guides' || page === 'account' ? 'home'
-    : page === 'authenticator' ? 'fixes' : page === 'results' || page === 'pick' ? 'plan' : page === 'locked-out' ? 'locked' : page;
+    : ['authenticator', 'fixes', 'kit', 'vault', 'independence', 'toolkit'].includes(page) ? 'fix' : page === 'results' || page === 'pick' ? 'plan' : page === 'locked-out' ? 'locked' : page;
   document.querySelectorAll<HTMLElement>('nav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === tab));
   window.scrollTo(0, 0);
   if (page === 'guide' && arg) return viewGuide(arg);
@@ -103,6 +134,11 @@ function route() {
   if (page === 'scan') return viewScan();
   if (page === 'plan' || page === 'results') return viewPlan();
   if (page === 'fixes') return viewFixes();
+  if (page === 'fix') return viewFix(ctx);
+  if (page === 'kit') return viewKit(ctx);
+  if (page === 'toolkit') return viewToolkit(ctx);
+  if (page === 'vault') { cleanup = viewVault(ctx) ?? null; return; }
+  if (page === 'independence') return viewIndependence(ctx);
   if (page === 'pick') return viewPick();
   if (page === 'locked-out') return viewLockedOut();
   if (page === 'authenticator') return viewGuide('authenticator');
@@ -144,7 +180,7 @@ function viewHome() {
     const q = query.trim().toLowerCase();
     const list = SERVICES
       .filter((s) => cat === 'all' || s.category === cat)
-      .filter((s) => !q || s.name.toLowerCase().includes(q) || (s.includes ?? []).some((p) => p.name.toLowerCase().includes(q)))
+      .filter((s) => (q ? s.name.toLowerCase().includes(q) || (s.includes ?? []).some((p) => p.name.toLowerCase().includes(q)) : mine(s.id) || inRegion(s, loadRegion())))
       .map((s) => {
         const f = found.get(s.id);
         const prog = mine(s.id) ? progressOf(s.id, s.name) : null;
@@ -154,7 +190,7 @@ function viewHome() {
           faded: (found.size > 0 || plan.size > 0) && !mine(s.id) && !q,
           badge: s.includes && s.includes.length > 1 ? `+${s.includes.length}` : undefined,
           done: !!prog?.complete,
-          order: mine(s.id) ? -1000 + s.tier * 100 - Math.min(f?.risk ?? 0, 99) : s.rank,
+          order: mine(s.id) ? -1000 + s.tier * 100 - Math.min(f?.risk ?? 0, 99) : regionOrder(s, loadRegion()),
         };
       });
     return list.sort((a, b) => a.order - b.order);
@@ -176,7 +212,7 @@ function viewHome() {
           <a class="btn ghost danger" href="${u('locked-out/')}">Locked out right now?</a>
         </div>
       </div>`}
-      <h2 style="margin:18px 0 8px">Every service, with its way back</h2>
+      <div class="head-row" style="margin:18px 0 8px"><h2 style="margin:0">Every service, with its way back</h2>${regionPickerHtml(loadRegion(), esc)}</div>
       <input class="search" id="q" type="search" placeholder="Search services, for example Prime Video" value="${esc(query)}" autocomplete="off" aria-label="Search services">
       <div class="head-row" style="margin-bottom:8px">
         <div class="seg-scroll" style="margin:0;flex:1">
@@ -202,6 +238,7 @@ function viewHome() {
     const qi = document.getElementById('q') as HTMLInputElement;
     qi.oninput = () => { query = qi.value; const pos = qi.selectionStart; render(); const n = document.getElementById('q') as HTMLInputElement; n.focus(); n.setSelectionRange(pos, pos); };
     app.querySelectorAll<HTMLButtonElement>('[data-c]').forEach((b) => (b.onclick = () => { cat = b.dataset.c as Category; render(); }));
+    bindRegionPicker(app, render);
   };
   render();
 }
@@ -374,6 +411,9 @@ function viewPlan() {
     app.innerHTML = `
       <div class="head-row"><h1 style="margin:0">My report</h1><a class="btn ghost" href="${u('pick/')}">Edit apps</a></div>
       ${reportHtml(rep, u)}
+      ${historyHtml(recordSnapshot(ctx), ctx)}
+      <a class="card cta-card" href="${u('fix/')}" style="margin:0 0 8px"><span class="ico">${ICON.check}</span><span style="flex:1"><b>Turn this into a to-do list</b><br><span class="muted small">Fix it ranks every action, links the official settings page and keeps your ticks on this device.</span></span><span class="go">Fix it ›</span></a>
+      <div class="row tools-row"><a class="btn" href="${u('kit/')}">Print my emergency kit</a><a class="btn" href="${u('vault/')}">Code vault</a><a class="btn" href="${u('independence/')}">Independent email</a><a class="btn" href="${u('toolkit/')}">Your toolkit</a></div>
       ${chainsHtml(chainsFor(rep, u))}
       <div class="head-row" style="margin-top:22px"><h2 style="margin:0">Fix it, riskiest first</h2>${seg()}</div>
       <div class="prog">
@@ -499,6 +539,7 @@ function viewGuide(arg: string) {
   const guide = guideFor(key, name);
   const finding = loadResult()?.findings.find((f) => (svc ? f.service?.id === svc.id : f.name === name));
   const open = new Set<StageId>();
+  const focus = new Map<StageId, number>();
   let firstRender = true;
 
   const render = () => {
@@ -529,7 +570,7 @@ function viewGuide(arg: string) {
         <div class="covers">${svc.includes.map((x) => `<span class="chip${x.icon ? '' : ' plain'}">${x.icon ? logoHex({ name: x.name, icon: x.icon, size: 20 }) : ''}${esc(x.name)}</span>`).join('')}</div>
       </div>` : ''}
       ${finding ? `<div class="privacy" style="margin:0 0 12px">${ICON.check}<span>Found in your scan: ${esc(foundIn(finding))}${finding.products.length ? ` (including ${esc(finding.products.join(', '))})` : ''}${finding.viaSso ? '. You sign in to it with your mail account, so do this one soon' : ''}.</span></div>` : ''}
-      ${svc && !isAuth ? recoveryCardHtml(svc.id, name, u) : ''}
+      ${svc && !isAuth ? recoveryCardHtml(svc.id, name, u) + secureCardHtml(ctx, svc.id, name, !!finding?.viaSso) : ''}
       <div class="head-row" style="margin-bottom:4px">
         ${seg()}
         ${svc ? `<label class="switch"><input type="checkbox" id="inplan" ${inPlan || finding ? 'checked' : ''} ${finding ? 'disabled' : ''}> In my plan</label>` : ''}
@@ -556,10 +597,7 @@ function viewGuide(arg: string) {
               </button>
               ${expanded ? `<div class="lvl-body">
                 <div class="lvl-meta">About ${s.minutes} min · ${s.difficulty}</div>
-                ${s.steps.map((txt, j) => {
-                  const on = ticked.has(stepId(s.id, j));
-                  return `<button class="step ${on ? 'on' : ''}" data-step="${stepId(s.id, j)}" aria-pressed="${on}"><span class="box">✓</span><span class="txt">${esc(txt)}</span></button>`;
-                }).join('')}
+                ${flowHtml(s, ticked, focus.get(s.id), name, stages[i + 1])}
                 ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
                 <div class="lvl-foot">
                   <button class="linkbtn" data-all="${s.id}">${done ? 'Untick this level' : 'I did all of these'}</button>
@@ -570,6 +608,7 @@ function viewGuide(arg: string) {
           </section>`;
         }).join('')}
       </div>
+      ${askAiHtml(isAuth ? 'authenticator app' : name, stages.filter((s) => s.id !== 'exit').flatMap((s) => s.steps), stages.find((s) => s.source)?.source)}
       <p class="small muted" style="margin:6px 4px">Menus change often. If a step doesn't match what you see, follow the official help link. Your ticks are saved on this device only.</p>`;
 
     bindSeg(() => { firstRender = true; open.clear(); render(); });
@@ -593,6 +632,31 @@ function viewGuide(arg: string) {
       if (t.has(sid)) t.delete(sid); else t.add(sid);
       commit(t);
     }));
+    app.querySelectorAll<HTMLButtonElement>('[data-flow]').forEach((b) => (b.onclick = () => {
+      const [sid, idx, act] = b.dataset.flow!.split(':');
+      const s = stages.find((x) => x.id === sid)!;
+      const j = Number(idx);
+      const t = loadSteps(key, mode);
+      if (act === 'done') {
+        t.add(stepId(s.id, j));
+        const next = s.steps.findIndex((_, k) => k > j && !t.has(stepId(s.id, k)));
+        const wrap = s.steps.findIndex((_, k) => !t.has(stepId(s.id, k)));
+        focus.set(s.id as StageId, next >= 0 ? next : wrap);
+        saveSteps(key, mode, t);
+        if (svc) setInPlan(svc.id, true);
+        render();
+        document.querySelector('.gflow')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        return;
+      }
+      if (act === 'undo') { t.delete(stepId(s.id, j)); saveSteps(key, mode, t); }
+      focus.set(s.id as StageId, act === 'skip' ? (j + 1) % s.steps.length : j);
+      render();
+    }));
+    app.querySelectorAll<HTMLButtonElement>('[data-nextlevel]').forEach((b) => (b.onclick = () => {
+      const sid = b.dataset.nextlevel as StageId;
+      open.clear(); open.add(sid); render();
+      document.querySelector('.level.current, .lvl-body')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }));
     app.querySelectorAll<HTMLButtonElement>('[data-all]').forEach((b) => (b.onclick = () => {
       const s = stages.find((x) => x.id === b.dataset.all)!;
       const t = loadSteps(key, mode);
@@ -600,6 +664,12 @@ function viewGuide(arg: string) {
       s.steps.forEach((_, i) => (all ? t.delete(stepId(s.id, i)) : t.add(stepId(s.id, i))));
       commit(t);
     }));
+    const ai = app.querySelector<HTMLButtonElement>('[data-askai]');
+    if (ai) ai.onclick = async () => {
+      try { await navigator.clipboard.writeText(document.getElementById('askai-text')!.textContent ?? ''); ai.textContent = 'Copied ✓'; } catch { ai.textContent = 'Select and copy'; }
+      setTimeout(() => (ai.textContent = 'Copy prompt'), 1800);
+    };
+    bindActionTicks(app, render);
   };
   render();
 }
@@ -642,6 +712,7 @@ function viewFixes() {
             ${expanded ? `<div class="lvl-body">
               <div class="lvl-meta">How to do it, once:</div>
               <ol style="margin:0 0 10px;padding-left:20px">${pt.steps.map((x) => `<li style="margin:4px 0">${esc(x)}</li>`).join('')}</ol>
+              ${[...new Map(pt.steps.flatMap((x) => termsIn(x, 2)).map((t) => [t.id, t])).values()].slice(0, 3).map((t) => `<details class="explain"><summary>${esc(t.q)}</summary><p>${esc(t.a)}</p></details>`).join('')}
               ${pt.link ? `<a class="btn primary" href="${u(pt.link.href)}">${esc(pt.link.label)} ›</a>${auth.done ? `<span class="small muted" style="margin-left:8px">${auth.done}/${auth.total} steps done</span>` : ''}` : ''}
               ${pt.stage ? `<div class="lvl-meta" style="margin-top:6px">Then tick each service as you do it:</div>
                 ${list.map((m) => {
@@ -730,10 +801,12 @@ function viewPick() {
   let query = '';
   const render = () => {
     const q = query.trim().toLowerCase();
-    const list = SERVICES.slice().sort((a, b) => a.rank - b.rank).filter((s) => !q || s.name.toLowerCase().includes(q) || (s.includes ?? []).some((p) => p.name.toLowerCase().includes(q)));
+    const reg = loadRegion();
+    const list = SERVICES.slice().sort((a, b) => regionOrder(a, reg) - regionOrder(b, reg)).filter((s) => (q ? s.name.toLowerCase().includes(q) || (s.includes ?? []).some((p) => p.name.toLowerCase().includes(q)) : plan.has(s.id) || inRegion(s, reg)));
     app.innerHTML = `
       <h1>Which of these do you use?</h1>
       <p class="lede">Tick every app you sign in to with your email. Nothing leaves this device.</p>
+      <div style="margin:-4px 0 10px">${regionPickerHtml(reg, esc)}</div>
       <input class="search" id="q" type="search" placeholder="Search, for example Prime Video" value="${esc(query)}" autocomplete="off" aria-label="Search services">
       <div class="pick">${list.map((s) => `<button class="pk ${plan.has(s.id) ? 'on' : ''}" data-id="${s.id}" aria-pressed="${plan.has(s.id)}">${logoHex({ name: s.name, icon: s.icon, color: s.color, size: 34 })}<span>${esc(s.name)}</span><i>✓</i></button>`).join('')}</div>
       <div class="pick-bar"><span><b id="pc">${plan.size}</b> ticked</span><a class="btn primary" href="${u('plan/')}">See my report ›</a></div>`;
@@ -746,40 +819,14 @@ function viewPick() {
       document.getElementById('pc')!.textContent = String(plan.size);
     }));
     const qi = document.getElementById('q') as HTMLInputElement;
+    bindRegionPicker(app, render);
     qi.oninput = () => { query = qi.value; const pos = qi.selectionStart; render(); const n = document.getElementById('q') as HTMLInputElement; n.focus(); n.setSelectionRange(pos, pos); };
   };
   render();
 }
 
 // ---------- Locked out right now ----------
-function viewLockedOut() {
-  setMeta('Locked out of your account? Real recovery paths | Plan B', 'Locked out of your email, Apple, Microsoft, Amazon, Facebook, Instagram or another account? The official recovery page for each, what to have ready, and what the service says it cannot do.');
-  const ids = Object.keys(RECOVERY).sort((a, b) => (SERVICE_BY_ID.get(a)?.rank ?? 99) - (SERVICE_BY_ID.get(b)?.rank ?? 99));
-  const block = (title: string, logo: string, url: string, ready: string[] | undefined, lines: string[], limit: string | undefined, sources: { label: string; url: string }[], anchor: string, extra = '') => `
-    <details class="card lo" id="${anchor}">
-      <summary>${logo}<b>${esc(title)}</b>${extra}</summary>
-      <ol class="steps">
-        <li><span>Start at the <a href="${esc(url)}" rel="noopener" target="_blank">official recovery page</a>. Use a device and network you've signed in from before.</span></li>
-        ${ready?.length ? `<li><span>Have these ready: ${ready.map(esc).join('; ')}.</span></li>` : ''}
-        ${lines.map((x) => `<li><span>${esc(x)}</span></li>`).join('')}
-        <li><span>Never pay a "recovery service" or share codes with anyone who contacts you. Real recovery only happens on the official page.</span></li>
-      </ol>
-      ${limit ? `<p class="warn small">${esc(limit)}</p>` : ''}
-      <p class="small muted">From ${sources.map((s) => `<a href="${esc(s.url)}" rel="noopener" target="_blank">${esc(s.label)}</a>`).join(', ')}.</p>
-    </details>`;
-  app.innerHTML = `
-    <h1>Locked out right now?</h1>
-    <p class="lede">Start with your email account: most other accounts send their reset link there. Then work through the rest. Each card links to the service's own recovery page and says what it can't do.</p>
-    ${block(INBOX_RECOVERY.name, `<span class="mini-hex" style="width:28px;height:31px;background:var(--accent)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/></svg></span>`, INBOX_RECOVERY.recoverUrl, INBOX_RECOVERY.ready, INBOX_RECOVERY.tips, INBOX_RECOVERY.limit, INBOX_RECOVERY.sources, 'inbox')}
-    <h2>Other accounts</h2>
-    ${ids.map((id) => {
-      const s = SERVICE_BY_ID.get(id)!;
-      const r = RECOVERY[id];
-      return block(s.name, logoHex({ name: s.name, icon: s.icon, color: s.color, size: 28 }), r.recoverUrl, r.ready, r.how, r.limit, r.sources, id, `<span class="rscore s${waysBack(r)}">${waysBack(r)} of 3 ways back</span>`);
-    }).join('')}
-    <p class="small muted">Not listed? Search the service's help pages for "account recovery" or "can't access email". Once you're back in, <a href="${u('pick/')}">build your report</a> so it doesn't happen again.</p>`;
-  const h = location.hash.slice(1);
-  if (h) { const d = document.getElementById(h) as HTMLDetailsElement | null; if (d) { d.open = true; d.scrollIntoView(); } }
-}
+function viewLockedOut() { viewLockedOutPage(app, u, setMeta); }
 
 route();
+{ const rb = checkReminder(u); if (rb) app.insertAdjacentHTML('afterbegin', rb); }

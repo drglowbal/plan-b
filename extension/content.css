@@ -1,0 +1,2 @@
+.planb-flag { outline: 2px dashed #c77700 !important; outline-offset: 2px !important; }
+.planb-note { display: block; max-width: 360px; margin: 6px 0; padding: 6px 10px; border-radius: 8px; background: #fff7e6; color: #5c3b00; font: 12.5px/1.4 system-ui, sans-serif; border: 1px solid #f2c46d; }

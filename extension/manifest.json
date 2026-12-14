@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Plan B: sign-in button check",
+  "short_name": "Plan B",
+  "version": "1.0.0",
+  "description": "Marks \"Continue with\" sign-in buttons, so you know when a new account would depend on another account. No network access, nothing stored.",
+  "icons": { "128": "icon-128.png" },
+  "content_scripts": [
+    { "matches": ["https://*/*"], "js": ["content.js"], "css": ["content.css"], "run_at": "document_idle" }
+  ],
+  "permissions": []
+}
